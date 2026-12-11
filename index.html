@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Scanner Tamu Divi &amp; Tyas</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, Roboto, "Segoe UI", Arial, sans-serif; background: #f6f4f0; color: #2b2b2b; font-size: 16px; }
+  .wrap { max-width: 520px; margin: 0 auto; padding: 14px; }
+  h1 { font-size: 20px; margin: 4px 0 2px; font-weight: 600; }
+  .sub { color: #777; font-size: 13px; margin-bottom: 14px; }
+  .card { background: #fff; border-radius: 14px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); margin-bottom: 12px; }
+  label { display: block; font-size: 13px; color: #666; margin: 10px 0 4px; }
+  input, select, textarea { width: 100%; padding: 12px; font-size: 16px; border: 1px solid #d6d1c8; border-radius: 10px; background: #fff; }
+  button { font-size: 16px; padding: 13px 14px; border-radius: 10px; border: 0; cursor: pointer; }
+  .btn { background: #8a6d3b; color: #fff; width: 100%; font-weight: 600; }
+  .btn2 { background: #fff; color: #5a4a2a; border: 1px solid #d6d1c8; }
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; }
+  .stats { display: flex; gap: 8px; margin-bottom: 12px; }
+  .stat { flex: 1; background: #fff; border-radius: 12px; padding: 10px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .stat b { display: block; font-size: 22px; }
+  .stat span { font-size: 12px; color: #777; }
+  #reader { width: 100%; border-radius: 14px; overflow: hidden; background: #222; min-height: 60px; }
+  #camMsg { font-size: 14px; color: #8a4b00; margin: 8px 0; }
+  .bar { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #666; margin-bottom: 10px; }
+  .pill { display: inline-block; padding: 3px 9px; border-radius: 99px; font-size: 12px; background: #eee; }
+  .pill.ok { background: #dff0d8; color: #2d6a1f; }
+  .pill.wait { background: #fff1cc; color: #7a5a00; }
+  .item { padding: 12px 4px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .item:last-child { border-bottom: 0; }
+  .item small { color: #888; display: block; }
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: flex-end; justify-content: center; z-index: 10; }
+  .sheet { background: #fff; width: 100%; max-width: 520px; border-radius: 18px 18px 0 0; padding: 18px; max-height: 92vh; overflow: auto; }
+  .kode { font-size: 13px; color: #8a6d3b; font-weight: 600; letter-spacing: .5px; }
+  .nama { font-size: 22px; font-weight: 600; margin: 2px 0; }
+  .warn { background: #fff1cc; color: #6b4e00; border-radius: 10px; padding: 10px 12px; font-size: 14px; margin: 10px 0; }
+  .step { display: flex; align-items: center; gap: 10px; }
+  .step button { width: 52px; height: 52px; font-size: 24px; background: #f0ebe2; color: #5a4a2a; }
+  .step input { text-align: center; font-size: 22px; font-weight: 600; }
+  .err { color: #b3261e; font-size: 13px; margin-top: 6px; }
+  #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #2d6a1f; color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 15px; opacity: 0; transition: opacity .25s; pointer-events: none; z-index: 20; max-width: 90%; text-align: center; }
+  #toast.show { opacity: 1; }
+  #toast.bad { background: #b3261e; }
+  [hidden] { display: none !important; }
+</style>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Layar awal: PIN dan meja -->
+  <div id="setup">
+    <h1>Scanner Tamu</h1>
+    <div class="sub">Resepsi Divi &amp; Tyas</div>
+    <div class="card">
+      <label for="pinIn">PIN panitia</label>
+      <input id="pinIn" type="password" inputmode="numeric" autocomplete="off">
+      <label for="mejaIn">Meja penerima tamu</label>
+      <select id="mejaIn">
+        <option>Meja 1</option><option>Meja 2</option><option>Meja 3</option><option>Meja 4</option>
+      </select>
+      <div id="setupErr" class="err"></div>
+      <div style="height:14px"></div>
+      <button class="btn" id="btnMulai">Mulai</button>
+    </div>
+  </div>
+
+  <!-- Layar utama -->
+  <div id="app" hidden>
+    <div class="bar">
+      <span id="mejaLbl"></span>
+      <span><span id="sync" class="pill ok">Tersimpan</span> <a href="#" id="btnGanti" style="color:#8a6d3b">Ganti</a></span>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="stUnd">0</b><span>undangan hadir</span></div>
+      <div class="stat"><b id="stOrg">0</b><span>orang hadir</span></div>
+      <div class="stat"><b id="stTot">0</b><span>total undangan</span></div>
+    </div>
+
+    <div id="reader"></div>
+    <div id="camMsg"></div>
+    <div id="fileReader" hidden></div>
+    <input id="fileIn" type="file" accept="image/*" capture="environment" hidden>
+
+    <div class="row" style="margin:10px 0">
+      <button class="btn2" id="btnFoto">Scan dari foto</button>
+      <button class="btn2" id="btnTambah">Tamu tambahan</button>
+    </div>
+
+    <div class="card">
+      <label for="q" style="margin-top:0">Cari nama atau kode (tamu lupa bawa undangan)</label>
+      <input id="q" placeholder="contoh: Adnan atau P-001" autocomplete="off">
+      <div id="hasil"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Kartu konfirmasi -->
+<div id="kartu" class="overlay" hidden>
+  <div class="sheet">
+    <div class="kode" id="kKode"></div>
+    <div class="nama" id="kNama"></div>
+    <input id="kNamaIn" placeholder="Nama tamu" hidden>
+    <div class="sub" id="kInfo" style="margin:4px 0 0"></div>
+    <div class="warn" id="kWarn" hidden></div>
+    <label>Jumlah orang yang datang</label>
+    <div class="step">
+      <button id="kMin" aria-label="Kurangi">−</button>
+      <input id="kJml" type="number" inputmode="numeric" min="1" value="2">
+      <button id="kPlus" aria-label="Tambah">+</button>
+    </div>
+    <label for="kCat">Catatan (opsional)</label>
+    <input id="kCat" placeholder="misal: diwakilkan anaknya">
+    <div id="kErr" class="err"></div>
+    <div style="height:14px"></div>
+    <div class="row">
+      <button class="btn2" id="kBatal">Batal</button>
+      <button class="btn" id="kSimpan">Hadir</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+var PINV = '', MEJA = '', TAMU = [], MAP = {}, LOG = [], ANTRI = [];
+var scanner = null, kartuBuka = false, aktif = null, terakhir = { kode: '', t: 0 }, kirimJalan = false;
+
+var $ = function (id) { return document.getElementById(id); };
+var simpanLokal = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
+var ambilLokal = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+
+// ====== GANTI dengan Web app URL dari Apps Script (yang berakhiran /exec) ======
+var API = 'TEMPEL_URL_EXEC_DI_SINI';
+// ===========================================================================
+
+function panggil(fn) {
+  var args = Array.prototype.slice.call(arguments, 1);
+  var body = { action: fn, pin: args[0] };
+  if (fn === 'catat') body.item = args[1];
+  return fetch(API, { method: 'POST', body: JSON.stringify(body) })
+    .then(function (r) { return r.json(); })
+    .then(function (j) { if (!j.ok) throw new Error(j.error || 'Gagal'); return j.data; });
+}
+
+function toast(msg, bad) {
+  var t = $('toast');
+  t.textContent = msg;
+  t.className = 'show' + (bad ? ' bad' : '');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(function () { t.className = ''; }, 2600);
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+
+function jamSekarang(iso) {
+  var d = iso ? new Date(iso) : new Date();
+  return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+}
+
+/* ---------- Mulai ---------- */
+function setData(data) {
+  TAMU = data.tamu || [];
+  MAP = {};
+  TAMU.forEach(function (g) { MAP[g.kode] = g; });
+  LOG = data.log || [];
+}
+
+function mulai(pin, meja, otomatis) {
+  $('setupErr').textContent = '';
+  $('btnMulai').disabled = true;
+  $('btnMulai').textContent = 'Memuat data...';
+  panggil('ambilData', pin).then(function (data) {
+    PINV = pin; MEJA = meja;
+    simpanLokal('pin', pin); simpanLokal('meja', meja);
+    simpanLokal('cacheTamu', JSON.stringify(data.tamu || []));
+    setData(data);
+    tampilkanApp();
+  }).catch(function (e) {
+    var pesan = String(e && e.message || e);
+    if (/PIN/.test(pesan)) {
+      $('setupErr').textContent = 'PIN salah.';
+    } else if (otomatis && ambilLokal('cacheTamu')) {
+      // Tidak ada sinyal: pakai daftar tamu yang tersimpan di HP.
+      PINV = pin; MEJA = meja;
+      setData({ tamu: JSON.parse(ambilLokal('cacheTamu')), log: [] });
+      tampilkanApp();
+      toast('Offline: memakai daftar tamu tersimpan', true);
+    } else {
+      $('setupErr').textContent = 'Gagal memuat data. Cek sinyal lalu coba lagi.';
+    }
+  }).then(function () {
+    $('btnMulai').disabled = false;
+    $('btnMulai').textContent = 'Mulai';
+  });
+}
+
+function tampilkanApp() {
+  $('setup').hidden = true;
+  $('app').hidden = false;
+  $('mejaLbl').textContent = MEJA;
+  try { ANTRI = JSON.parse(ambilLokal('antri') || '[]'); } catch (e) { ANTRI = []; }
+  perbaruiStatistik();
+  mulaiKamera();
+  kirimAntrian();
+}
+
+/* ---------- Kamera ---------- */
+function mulaiKamera() {
+  if (typeof Html5Qrcode === 'undefined') {
+    $('reader').style.display = 'none';
+    $('camMsg').textContent = 'Modul kamera belum termuat (cek sinyal). Pakai "Scan dari foto" atau cari nama.';
+    return;
+  }
+  if (scanner) return;
+  scanner = new Html5Qrcode('reader');
+  var lebar = Math.min(260, Math.floor(($('reader').clientWidth || 300) * 0.7));
+  scanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: lebar, height: lebar } }, onScan, function () {})
+    .then(function () { $('camMsg').textContent = ''; })
+    .catch(function () {
+      scanner = null;
+      $('reader').style.display = 'none';
+      $('camMsg').textContent = 'Kamera langsung tidak bisa dibuka di HP ini. Tekan "Scan dari foto" untuk memotret QR.';
+    });
+}
+
+function onScan(teks) {
+  if (kartuBuka) return;
+  var kode = String(teks || '').trim().toUpperCase();
+  var now = Date.now();
+  if (kode === terakhir.kode && now - terakhir.t < 4000) return;
+  terakhir = { kode: kode, t: now };
+  if (MAP[kode]) {
+    if (navigator.vibrate) navigator.vibrate(80);
+    bukaKartu(MAP[kode], false);
+  } else {
+    toast('QR tidak dikenal: ' + kode, true);
+  }
+}
+
+$('btnFoto').onclick = function () { $('fileIn').value = ''; $('fileIn').click(); };
+$('fileIn').onchange = function (ev) {
+  var f = ev.target.files && ev.target.files[0];
+  if (!f) return;
+  if (typeof Html5Qrcode === 'undefined') { toast('Modul scan belum termuat', true); return; }
+  var s = new Html5Qrcode('fileReader');
+  s.scanFile(f, false).then(function (teks) { terakhir = { kode: '', t: 0 }; onScan(teks); })
+    .catch(function () { toast('QR tidak terbaca. Foto lebih dekat dan terang.', true); });
+};
+
+/* ---------- Kartu konfirmasi ---------- */
+function riwayat(kode) {
+  return semuaCatatan().filter(function (x) { return x.kode === kode; });
+}
+
+function bukaKartu(g, tambahan) {
+  aktif = { g: g, tambahan: tambahan };
+  kartuBuka = true;
+  $('kErr').textContent = '';
+  $('kCat').value = '';
+  if (tambahan) {
+    $('kKode').textContent = 'TAMU TAMBAHAN';
+    $('kNama').hidden = true;
+    $('kNamaIn').hidden = false;
+    $('kNamaIn').value = '';
+    $('kInfo').textContent = 'Tidak ada di daftar undangan';
+    $('kJml').value = 1;
+    $('kWarn').hidden = true;
+    $('kSimpan').textContent = 'Hadir';
+  } else {
+    $('kKode').textContent = g.kode + ' · ' + g.kategori;
+    $('kNama').hidden = false;
+    $('kNama').textContent = g.nama;
+    $('kNamaIn').hidden = true;
+    $('kInfo').textContent = 'Diundang: ' + g.pax + ' orang';
+    $('kJml').value = g.pax;
+    var r = riwayat(g.kode);
+    if (r.length) {
+      var x = r[r.length - 1];
+      $('kWarn').hidden = false;
+      $('kWarn').textContent = 'Sudah check-in jam ' + x.jam + ' di ' + x.meja + ' (' + x.jumlah +
+        ' orang). Simpan lagi hanya kalau ini rombongan susulan.';
+      $('kSimpan').textContent = 'Catat susulan';
+    } else {
+      $('kWarn').hidden = true;
+      $('kSimpan').textContent = 'Hadir';
+    }
+  }
+  $('kartu').hidden = false;
+  if (tambahan) setTimeout(function () { $('kNamaIn').focus(); }, 50);
+}
+
+function tutupKartu() {
+  $('kartu').hidden = true;
+  kartuBuka = false;
+  aktif = null;
+}
+
+$('kBatal').onclick = tutupKartu;
+$('kMin').onclick = function () { $('kJml').value = Math.max(1, (parseInt($('kJml').value, 10) || 1) - 1); };
+$('kPlus').onclick = function () { $('kJml').value = (parseInt($('kJml').value, 10) || 0) + 1; };
+$('kNamaIn').oninput = function () { $('kErr').textContent = ''; };
+$('kJml').oninput = function () { $('kErr').textContent = ''; };
+
+$('kSimpan').onclick = function () {
+  if (!aktif) return;
+  var jml = parseInt($('kJml').value, 10);
+  if (!jml || jml < 1) { $('kErr').textContent = 'Isi jumlah orang minimal 1.'; return; }
+  var nama, kode, kategori;
+  if (aktif.tambahan) {
+    nama = $('kNamaIn').value.trim();
+    if (!nama) { $('kErr').textContent = 'Isi nama tamu dulu.'; return; }
+    kode = ''; kategori = 'Tamu tambahan';
+  } else {
+    nama = aktif.g.nama; kode = aktif.g.kode; kategori = aktif.g.kategori;
+  }
+  var item = {
+    id: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8),
+    kode: kode, nama: nama, kategori: kategori, jumlah: jml,
+    meja: MEJA, catatan: $('kCat').value.trim(), waktu: new Date().toISOString()
+  };
+  ANTRI.push(item);
+  simpanLokal('antri', JSON.stringify(ANTRI));
+  tutupKartu();
+  toast('Tercatat: ' + nama + ' (' + jml + ' orang)');
+  $('q').value = ''; $('hasil').innerHTML = '';
+  perbaruiStatistik();
+  kirimAntrian();
+};
+
+$('btnTambah').onclick = function () { bukaKartu(null, true); };
+
+/* ---------- Kirim ke Google Sheet (dengan antrean kalau sinyal putus) ---------- */
+function kirimAntrian() {
+  tampilSync();
+  if (kirimJalan || !ANTRI.length) return;
+  kirimJalan = true;
+  var item = ANTRI[0];
+  panggil('catat', PINV, item).then(function (res) {
+    ANTRI.shift();
+    simpanLokal('antri', JSON.stringify(ANTRI));
+    LOG.push({ jam: jamSekarang(item.waktu), kode: res.kode || item.kode, nama: item.nama,
+      kategori: item.kategori, jumlah: item.jumlah, meja: item.meja, id: item.id });
+    kirimJalan = false;
+    perbaruiStatistik();
+    kirimAntrian();
+  }).catch(function () {
+    kirimJalan = false;
+    tampilSync();
+  });
+}
+
+function tampilSync() {
+  var s = $('sync');
+  if (ANTRI.length) { s.className = 'pill wait'; s.textContent = ANTRI.length + ' menunggu sinyal'; }
+  else { s.className = 'pill ok'; s.textContent = 'Tersimpan'; }
+}
+
+function segarkanLog() {
+  if (!PINV) return;
+  panggil('ambilLog', PINV).then(function (log) { LOG = log; perbaruiStatistik(); }).catch(function () {});
+}
+
+setInterval(kirimAntrian, 8000);
+setInterval(segarkanLog, 20000);
+
+/* ---------- Statistik dan pencarian ---------- */
+function semuaCatatan() {
+  var adaId = {};
+  LOG.forEach(function (x) { if (x.id) adaId[x.id] = 1; });
+  var pending = ANTRI.filter(function (x) { return !adaId[x.id]; }).map(function (x) {
+    return { jam: jamSekarang(x.waktu), kode: x.kode, nama: x.nama, kategori: x.kategori,
+      jumlah: x.jumlah, meja: x.meja, id: x.id };
+  });
+  return LOG.concat(pending);
+}
+
+function perbaruiStatistik() {
+  var semua = semuaCatatan();
+  var unik = {};
+  var orang = 0;
+  semua.forEach(function (x) { orang += Number(x.jumlah) || 0; if (MAP[x.kode]) unik[x.kode] = 1; });
+  $('stUnd').textContent = Object.keys(unik).length;
+  $('stOrg').textContent = orang;
+  $('stTot').textContent = TAMU.length;
+  tampilSync();
+}
+
+$('q').oninput = function () {
+  var q = this.value.trim().toLowerCase();
+  var box = $('hasil');
+  if (q.length < 2) { box.innerHTML = ''; return; }
+  var cocok = TAMU.filter(function (g) {
+    return g.nama.toLowerCase().indexOf(q) > -1 || g.kode.toLowerCase().indexOf(q) > -1;
+  }).slice(0, 20);
+  if (!cocok.length) { box.innerHTML = '<div class="item"><small>Tidak ditemukan. Pakai tombol "Tamu tambahan".</small></div>'; return; }
+  box.innerHTML = cocok.map(function (g) {
+    var sudah = riwayat(g.kode).length > 0;
+    return '<div class="item" data-kode="' + esc(g.kode) + '"><div>' + esc(g.nama) +
+      '<small>' + esc(g.kode) + ' · ' + esc(g.kategori) + '</small></div>' +
+      '<span class="pill ' + (sudah ? 'ok' : '') + '">' + (sudah ? 'Hadir' : 'Belum') + '</span></div>';
+  }).join('');
+};
+$('hasil').onclick = function (ev) {
+  var el = ev.target.closest('[data-kode]');
+  if (el && MAP[el.getAttribute('data-kode')]) bukaKartu(MAP[el.getAttribute('data-kode')], false);
+};
+
+/* ---------- Layar awal ---------- */
+$('btnMulai').onclick = function () {
+  var pin = $('pinIn').value.trim();
+  if (!pin) { $('setupErr').textContent = 'Isi PIN dulu.'; return; }
+  mulai(pin, $('mejaIn').value, false);
+};
+$('pinIn').oninput = function () { $('setupErr').textContent = ''; };
+$('btnGanti').onclick = function (e) {
+  e.preventDefault();
+  if (scanner) { scanner.stop().catch(function () {}); scanner = null; }
+  $('reader').style.display = '';
+  $('app').hidden = true;
+  $('setup').hidden = false;
+};
+
+(function () {
+  var p = ambilLokal('pin'), m = ambilLokal('meja');
+  if (m) $('mejaIn').value = m;
+  if (p) { $('pinIn').value = p; mulai(p, m || 'Meja 1', true); }
+})();
+</script>
+</body>
+</html>
